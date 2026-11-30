@@ -1,0 +1,8 @@
+{
+  "name": "loftwell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "How much loft insulation to buy to reach the recommended 270 mm, how to lay it between and over the joists, and how much it cuts the heat lost through the roof. Runs in the browser, nothing uploaded. With Woolly the loft roll.",
+  "scripts": { "test": "node --test" },
+  "license": "MIT"
+}

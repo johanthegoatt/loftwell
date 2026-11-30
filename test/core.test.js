@@ -1,0 +1,81 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert");
+const L = require("../src/core.js");
+
+test("toM converts units and keeps metres", () => {
+  assert.strictEqual(L.toM(5, "m"), 5);
+  assert.ok(Math.abs(L.toM(300, "cm") - 3) < 1e-9);
+  assert.ok(Number.isNaN(L.toM("", "m")));
+});
+
+test("coverageFor gives the standard roll coverages", () => {
+  assert.strictEqual(L.coverageFor(100), 8.0);
+  assert.strictEqual(L.coverageFor(170), 5.6);
+  assert.strictEqual(L.coverageFor(200), 4.7);
+  // An odd thickness interpolates to a sensible positive coverage.
+  assert.ok(L.coverageFor(120) > L.coverageFor(170));
+});
+
+test("uValue falls as the wool gets thicker", () => {
+  const bare = L.uValue(0, 0.044);
+  const some = L.uValue(100, 0.044);
+  const full = L.uValue(270, 0.044);
+  assert.ok(bare > some && some > full);
+  // 270 mm of 0.044 wool lands near the Part L 0.16 target.
+  assert.ok(Math.abs(full - 0.16) < 0.03);
+});
+
+test("plan returns null without an area", () => {
+  assert.strictEqual(L.plan({}), null);
+  assert.strictEqual(L.plan({ length: "5" }), null);
+});
+
+test("plan tops a bare loft up to the recommended depth", () => {
+  const r = L.plan({ length: "8", width: "6", unit: "m", existingMm: "0", rollMm: "170" });
+  assert.strictEqual(r.areaM2, 48);
+  assert.strictEqual(r.targetMm, 270);
+  assert.strictEqual(r.topUpMm, 270);
+  assert.strictEqual(r.done, false);
+  // 270 mm in 170 mm rolls = 2 layers; 48 m2 / 5.6 = 9 rolls per layer.
+  assert.strictEqual(r.layers, 2);
+  assert.strictEqual(r.rollsPerLayer, 9);
+  assert.strictEqual(r.rolls, 18);
+});
+
+test("plan splits the laying between and over the joists", () => {
+  // 0 existing, 100 mm joists, 270 target: 100 between, 170 over.
+  const r = L.plan({ area: "48", unit: "m", existingMm: "0", joistMm: "100" });
+  assert.strictEqual(r.betweenMm, 100);
+  assert.strictEqual(r.overMm, 170);
+});
+
+test("plan tops up an existing layer, not from scratch", () => {
+  // 120 mm already down, target 270: only 150 mm to add, all over the joists.
+  const r = L.plan({ area: "48", unit: "m", existingMm: "120", joistMm: "100", rollMm: "170" });
+  assert.strictEqual(r.topUpMm, 150);
+  assert.strictEqual(r.betweenMm, 0);   // joists already full
+  assert.strictEqual(r.overMm, 150);
+  assert.strictEqual(r.layers, 1);
+});
+
+test("plan says when the loft already meets the depth", () => {
+  const r = L.plan({ area: "48", unit: "m", existingMm: "300" });
+  assert.strictEqual(r.done, true);
+  assert.strictEqual(r.topUpMm, 0);
+  assert.strictEqual(r.rolls, 0);
+});
+
+test("plan reports the heat-loss cut and the Part L check", () => {
+  const r = L.plan({ area: "48", unit: "m", existingMm: "0" });
+  assert.ok(r.uBefore > r.uAfter);
+  assert.ok(r.lossCutPct > 50);        // bare to 270 mm is a big cut
+  assert.strictEqual(r.meetsPartL, true);
+});
+
+test("a deeper existing layer leaves less to add", () => {
+  const thin = L.plan({ area: "48", unit: "m", existingMm: "50" });
+  const thick = L.plan({ area: "48", unit: "m", existingMm: "200" });
+  assert.ok(thin.topUpMm > thick.topUpMm);
+  assert.ok(thin.rolls >= thick.rolls);
+});
