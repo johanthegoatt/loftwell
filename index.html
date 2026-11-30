@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loftwell — loft insulation planner</title>
+<meta name="description" content="Put in your loft size and what's already up there, and Loftwell works out the rolls of insulation to top it up to the recommended 270 mm, how to lay them, and how much it cuts your heat loss. Runs in your browser, nothing uploaded." />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b4762e'/%3E%3Cpath d='M5 20 q4 -5 8 0 t8 0 t6 0 v6 H5 Z' fill='%23f0d9a8'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="top">
+  <h1>Loftwell</h1>
+  <p class="lede">How much loft insulation to buy to reach the recommended depth, how to lay it, and how much it cuts the heat lost through the roof. Put in the loft size and what's up there now.</p>
+</header>
+
+<main class="wrap">
+  <form id="form" class="panel" autocomplete="off">
+    <fieldset>
+      <legend>The loft floor</legend>
+      <div class="grid">
+        <label>Length<input id="length" inputmode="decimal" placeholder="8" /></label>
+        <label>Width<input id="width" inputmode="decimal" placeholder="6" /></label>
+        <label>Measured in
+          <select id="unit"><option value="m" selected>metres</option><option value="ft">feet</option><option value="cm">cm</option></select>
+        </label>
+        <label>Insulation now (mm)<input id="existing" inputmode="decimal" placeholder="0" /></label>
+      </div>
+      <p class="hint">Measure the floor of the loft. If there's already some insulation down, put in roughly how deep it is (0 for a bare loft), and Loftwell tops it up rather than starting again.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>The build and the roll</legend>
+      <div class="grid">
+        <label>Target depth (mm)<input id="target" inputmode="decimal" placeholder="270" /></label>
+        <label>Joist depth (mm)<input id="joist" inputmode="decimal" placeholder="100" /></label>
+        <label>Roll thickness
+          <select id="roll"><option value="100">100 mm</option><option value="170" selected>170 mm</option><option value="200">200 mm</option></select>
+        </label>
+        <label>Roll covers (m²)<input id="coverage" inputmode="decimal" placeholder="auto" /></label>
+      </div>
+      <p class="hint">270 mm of mineral wool is the recommended depth. The joist depth is how deep the ceiling timbers are (about 100 mm is common); the first layer fills between them and the rest goes over the top. Leave the coverage blank to use the roll's typical figure.</p>
+    </fieldset>
+  </form>
+
+  <section id="out" class="panel out" aria-live="polite"></section>
+</main>
+
+<div id="woolly-dock" class="woolly-dock">
+  <button id="woolly" class="woolly" data-mood="calm" aria-describedby="woolly-bubble" type="button" title="Woolly the loft roll">
+    <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+      <rect x="10" y="22" width="44" height="30" rx="8" fill="#f0d9a8"/>
+      <rect x="10" y="22" width="44" height="30" rx="8" fill="none" stroke="#b4762e" stroke-width="2"/>
+      <path d="M10 30 q6 -6 11 0 t11 0 t11 0 t11 0" fill="none" stroke="#d9b877" stroke-width="2"/>
+      <path d="M10 40 q6 -6 11 0 t11 0 t11 0 t11 0" fill="none" stroke="#d9b877" stroke-width="2"/>
+      <circle class="eye" cx="26" cy="38" r="3.2" fill="#4a3313"/>
+      <circle class="eye" cx="38" cy="38" r="3.2" fill="#4a3313"/>
+      <path class="mouth" d="M26 45 q6 4 12 0" stroke="#4a3313" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div id="woolly-bubble" class="woolly-bubble" role="status" aria-live="polite"></div>
+  <button id="woolly-hide" class="woolly-hide" type="button" aria-label="Hide Woolly">×</button>
+</div>
+
+<footer class="foot">
+  <p>The 270 mm recommended depth, the between-and-over-joists method and the eaves-ventilation note follow the Energy Saving Trust and the National Insulation Association; the 0.16 W/m²K figure is the Building Regulations Approved Document L benchmark for an insulated roof. U-values are worked out from the depth and a mineral-wool conductivity of 0.044 W/mK, with a rough allowance for the ceiling and air surfaces — a planning figure, not a full SAP calculation. Roll coverage varies by make, so check the pack. Runs entirely in your browser.</p>
+</footer>
+
+<script src="src/core.js"></script>
+<script src="src/app.js"></script>
+<script src="src/woolly.js"></script>
+</body>
+</html>
