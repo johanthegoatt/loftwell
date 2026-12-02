@@ -77,6 +77,46 @@
     return 1 / (R_OTHER + rInsul);
   }
 
+  // Boarding the loft for storage. The trap is that the joists are shallower
+  // than the insulation (a joist is often ~100 mm, the insulation 270 mm), so
+  // laying boards straight onto the joists squashes the wool down to the joist
+  // depth and crushed wool stops insulating, so you throw away most of the
+  // depth you just paid for. The fix the insulation trade and the Energy Saving
+  // Trust point to is raised loft boarding: plastic legs that stand on the
+  // joists and lift the boards above the full insulation depth, so the wool
+  // keeps its loft and the boards still bear on something solid.
+  //
+  // This works out how tall those legs need to be (the insulation depth over
+  // the joist top, rounded up to a tidy size), and shows the heat penalty of
+  // boarding flat instead: the insulation squashed to the joist depth, with the
+  // worse U-value that leaves. A small air gap over the wool is kept so the
+  // boards don't ride on it and press it down.
+  var BOARD_GAP_MM = 25; // clearance kept above the wool under the boards
+  function boarding(targetMm, joistMm, lambda) {
+    var t = num(targetMm) > 0 ? num(targetMm) : TARGET_MM;
+    var j = num(joistMm) > 0 ? num(joistMm) : 100;
+    var lam = num(lambda) > 0 ? num(lambda) : LAMBDA;
+
+    // Legs lift the board to the insulation top plus a clearance gap. If the
+    // joists already stand proud of the insulation, no legs are needed.
+    var raiseRaw = Math.max(0, t + BOARD_GAP_MM - j);
+    var legHeightMm = raiseRaw > 0 ? Math.ceil(raiseRaw / 10) * 10 : 0;
+
+    // Flat boarding keeps only the joist depth of wool (the rest is crushed).
+    var flatInsulMm = Math.min(t, j);
+    var uFlat = uValue(flatInsulMm, lam);
+    var uRaised = uValue(t, lam);
+
+    return {
+      legHeightMm: legHeightMm,
+      needsLegs: legHeightMm > 0,
+      flatInsulMm: Math.round(flatInsulMm),
+      uFlat: round2(uFlat),
+      uRaised: round2(uRaised),
+      extraLossPct: uRaised > 0 ? Math.round((uFlat / uRaised - 1) * 100) : 0
+    };
+  }
+
   // Area from a length and width, or a ready area, in square metres.
   function areaFromInput(input, unit) {
     if (input.area != null && String(input.area) !== "") {
@@ -127,7 +167,19 @@
     var uAfter = uValue(Math.max(existing, target), lambda);
     var lossCut = uBefore > 0 ? Math.round((1 - uAfter / uBefore) * 100) : 0;
 
+    // Boarding the loft for storage, when asked for: the raised-leg height and
+    // the heat penalty of boarding flat on the joists instead.
+    var wantBoard = !!input.board;
+    var board = boarding(target, joist, lambda);
+
     return {
+      wantBoard: wantBoard,
+      legHeightMm: board.legHeightMm,
+      needsLegs: board.needsLegs,
+      flatInsulMm: board.flatInsulMm,
+      uBoardFlat: board.uFlat,
+      uBoardRaised: board.uRaised,
+      boardExtraLossPct: board.extraLossPct,
       unit: unit,
       areaM2: round2(areaM2),
       existingMm: Math.round(existing),
@@ -156,6 +208,7 @@
     toM: toM,
     coverageFor: coverageFor,
     uValue: uValue,
+    boarding: boarding,
     areaFromInput: areaFromInput,
     plan: plan,
     TARGET_MM: TARGET_MM,
