@@ -6,14 +6,16 @@
   "use strict";
   var L = window.Loftwell;
   var $ = function (id) { return document.getElementById(id); };
-  var ids = ["length", "width", "unit", "existing", "target", "joist", "roll", "coverage"];
+  var ids = ["length", "width", "unit", "existing", "target", "joist", "roll", "coverage", "board"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
   var out = $("out");
 
   function readState() {
     var s = {};
-    ids.forEach(function (id) { s[id] = el[id].value; });
+    ids.forEach(function (id) {
+      s[id] = el[id].type === "checkbox" ? (el[id].checked ? "1" : "") : el[id].value;
+    });
     return s;
   }
 
@@ -99,6 +101,14 @@
       }
     }
 
+    if (r.wantBoard) {
+      if (r.needsLegs) {
+        notes.push('<div class="note warn"><b>Boarding for storage:</b> don\'t lay boards straight onto the ' + r.joistMm + ' mm joists — that squashes the wool down to ' + r.flatInsulMm + ' mm, taking the ceiling from about ' + r.uBoardRaised + ' back up to ' + r.uBoardFlat + ' W/m²K (roughly ' + r.boardExtraLossPct + '% more heat through the boarded part). Stand the boards on raised loft legs about <b>' + r.legHeightMm + ' mm</b> tall so they clear the full ' + r.targetMm + ' mm of insulation, with a small air gap, and the wool keeps working.</div>');
+      } else {
+        notes.push('<div class="note good"><b>Boarding for storage:</b> the joists already stand over the ' + r.targetMm + ' mm of insulation, so you can board straight onto them without squashing the wool. Keep a small air gap and don\'t pack the eaves.</div>');
+      }
+    }
+
     out.innerHTML =
       '<div class="headline"><div class="big">' + (r.done ? '<span>Already insulated</span>' : '<span>' + r.rolls + '</span> roll' + (r.rolls === 1 ? '' : 's')) + '</div>' +
       '<div class="sub">' + r.areaM2 + ' m² loft · ' + r.existingMm + ' → ' + r.targetMm + ' mm · ' + r.uAfter + ' W/m²K</div></div>' +
@@ -117,7 +127,7 @@
     render(L.plan({
       length: s.length, width: s.width, unit: s.unit,
       existingMm: s.existing, targetMm: s.target, joistMm: s.joist,
-      rollMm: s.roll, coverage: s.coverage
+      rollMm: s.roll, coverage: s.coverage, board: s.board === "1"
     }));
     syncUrl(s);
   }
@@ -137,7 +147,9 @@
       h.split("&").forEach(function (pair) {
         var kv = pair.split("=");
         var k = decodeURIComponent(kv[0] || ""), v = decodeURIComponent(kv[1] || "");
-        if (el[k] != null && v !== "") el[k].value = v;
+        if (el[k] == null) return;
+        if (el[k].type === "checkbox") el[k].checked = v === "1";
+        else if (v !== "") el[k].value = v;
       });
     } catch (e) {}
   }
