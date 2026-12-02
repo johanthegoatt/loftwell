@@ -79,3 +79,29 @@ test("a deeper existing layer leaves less to add", () => {
   assert.ok(thin.topUpMm > thick.topUpMm);
   assert.ok(thin.rolls >= thick.rolls);
 });
+
+test("boarding raises the boards clear of the insulation with loft legs", () => {
+  const b = L.boarding(270, 100, 0.044);
+  assert.strictEqual(b.needsLegs, true);
+  assert.strictEqual(b.legHeightMm, 200); // 270 + 25 gap over a 100 mm joist, to a tidy size
+  assert.strictEqual(b.flatInsulMm, 100); // flat boarding keeps only the joist depth
+  assert.ok(b.uFlat > b.uRaised);         // crushing the wool loses heat
+  assert.ok(b.extraLossPct > 100);        // boarding flat more than doubles the loss
+});
+
+test("no legs are needed when the joists already stand over the insulation", () => {
+  const b = L.boarding(270, 300, 0.044);
+  assert.strictEqual(b.needsLegs, false);
+  assert.strictEqual(b.legHeightMm, 0);
+  assert.strictEqual(b.flatInsulMm, 270);
+  assert.strictEqual(b.uFlat, b.uRaised);
+  assert.strictEqual(b.extraLossPct, 0);
+});
+
+test("plan carries the boarding figures through", () => {
+  const r = L.plan({ area: "48", unit: "m", existingMm: "0", joistMm: "100", board: "1" });
+  assert.strictEqual(r.wantBoard, true);
+  assert.strictEqual(r.legHeightMm, 200);
+  assert.strictEqual(r.flatInsulMm, 100);
+  assert.ok(r.uBoardFlat > r.uBoardRaised);
+});
