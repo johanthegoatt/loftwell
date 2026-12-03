@@ -159,6 +159,28 @@
     };
   }
 
+  // The cold side of insulating a loft. Once the wool is down, the house heat
+  // that used to leak up and warm the loft stays below it, so the loft runs
+  // colder — and any cold water tank or pipes up there are now at more risk of
+  // freezing. So lag the pipes and jacket the tank, and leave the wool OUT from
+  // directly under the tank, so a little house heat still rises to keep it above
+  // freezing. (Energy Saving Trust.) Pipe lagging is sold in 1 m lengths; given
+  // the pipe run this counts the lengths to buy.
+  var LAGGING_LENGTH_M = 1;
+
+  function coldLoftKit(opts) {
+    opts = opts || {};
+    var pipeM = num(opts.pipeRunM);
+    var hasPipe = pipeM > 0;
+    return {
+      jacketTank: true,
+      noInsulationUnderTank: true,
+      pipeRunM: hasPipe ? round1(pipeM) : 0,
+      laggingLengths: hasPipe ? Math.ceil(pipeM / LAGGING_LENGTH_M - 1e-9) : 0,
+      laggingLengthM: LAGGING_LENGTH_M
+    };
+  }
+
   // The whole plan. Everything arrives as strings from the form.
   function plan(input) {
     input = input || {};
@@ -240,6 +262,7 @@
     uValue: uValue,
     boarding: boarding,
     eavesVent: eavesVent,
+    coldLoftKit: coldLoftKit,
     areaFromInput: areaFromInput,
     plan: plan,
     EAVES: EAVES,
