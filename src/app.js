@@ -6,7 +6,7 @@
   "use strict";
   var L = window.Loftwell;
   var $ = function (id) { return document.getElementById(id); };
-  var ids = ["length", "width", "unit", "existing", "target", "joist", "roll", "coverage", "board", "shallowRoof"];
+  var ids = ["length", "width", "unit", "existing", "target", "joist", "roll", "coverage", "board", "shallowRoof", "coldLoft", "pipeRun"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
   var out = $("out");
@@ -63,7 +63,7 @@
     return '<div class="meter" role="img" aria-label="' + pct + ' percent of the recommended depth"><span style="width:' + pct + '%" class="' + (r.done ? "full" : "") + '"></span></div>';
   }
 
-  function render(r, eaves) {
+  function render(r, eaves, kit) {
     if (!r) {
       out.innerHTML = "";
       window.Woolly && window.Woolly.context("start");
@@ -113,6 +113,13 @@
       notes.push(ventTxt);
     }
 
+    if (kit) {
+      var kitTxt = '<div class="note warn"><b>Tank and pipes up here:</b> once the loft\'s insulated it runs colder, so the cold water tank and any pipes can freeze. ' +
+        'Jacket the tank and lag the pipes' + (kit.laggingLengths > 0 ? ' — about <b>' + kit.laggingLengths + '</b> lengths of ' + kit.laggingLengthM + ' m foam lagging for the ' + kit.pipeRunM + ' m run' : '') + ', ' +
+        'and leave the wool <b>out from directly under the tank</b> so a little house heat still rises to keep it above freezing. (Energy Saving Trust.)</div>';
+      notes.push(kitTxt);
+    }
+
     if (r.wantBoard) {
       if (r.needsLegs) {
         notes.push('<div class="note warn"><b>Boarding for storage:</b> don\'t lay boards straight onto the ' + r.joistMm + ' mm joists — that squashes the wool down to ' + r.flatInsulMm + ' mm, taking the ceiling from about ' + r.uBoardRaised + ' back up to ' + r.uBoardFlat + ' W/m²K (roughly ' + r.boardExtraLossPct + '% more heat through the boarded part). Stand the boards on raised loft legs about <b>' + r.legHeightMm + ' mm</b> tall so they clear the full ' + r.targetMm + ' mm of insulation, with a small air gap, and the wool keeps working.</div>');
@@ -137,11 +144,12 @@
   function run() {
     var s = readState();
     var eaves = L.eavesVent({ length: s.length, width: s.width, unit: s.unit, shallowRoof: s.shallowRoof === "1" });
+    var kit = s.coldLoft === "1" ? L.coldLoftKit({ pipeRunM: s.pipeRun }) : null;
     render(L.plan({
       length: s.length, width: s.width, unit: s.unit,
       existingMm: s.existing, targetMm: s.target, joistMm: s.joist,
       rollMm: s.roll, coverage: s.coverage, board: s.board === "1"
-    }), eaves);
+    }), eaves, kit);
     syncUrl(s);
   }
 
