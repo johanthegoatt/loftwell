@@ -128,3 +128,23 @@ test("eaves ventilation: no dimensions means the guidance still comes back witho
   assert.strictEqual(e.eavesRunM, 0);
   assert.strictEqual(e.airGapMm, 50);
 });
+
+test("coldLoftKit: lag the pipes and jacket the tank once the loft runs cold", () => {
+  const k = L.coldLoftKit({ pipeRunM: 6 });
+  assert.strictEqual(k.jacketTank, true);
+  assert.strictEqual(k.noInsulationUnderTank, true);
+  assert.strictEqual(k.pipeRunM, 6);
+  assert.strictEqual(k.laggingLengths, 6);   // 1 m lengths
+  assert.strictEqual(k.laggingLengthM, 1);
+});
+
+test("coldLoftKit: no pipe run still gives the tank advice, zero lagging", () => {
+  const k = L.coldLoftKit({});
+  assert.strictEqual(k.laggingLengths, 0);
+  assert.strictEqual(k.pipeRunM, 0);
+  assert.strictEqual(k.jacketTank, true);
+});
+
+test("coldLoftKit: a part-metre run rounds up to a whole length", () => {
+  assert.strictEqual(L.coldLoftKit({ pipeRunM: 4.2 }).laggingLengths, 5);
+});
