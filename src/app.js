@@ -6,7 +6,7 @@
   "use strict";
   var L = window.Loftwell;
   var $ = function (id) { return document.getElementById(id); };
-  var ids = ["length", "width", "unit", "existing", "target", "joist", "roll", "coverage", "board"];
+  var ids = ["length", "width", "unit", "existing", "target", "joist", "roll", "coverage", "board", "shallowRoof"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
   var out = $("out");
@@ -63,7 +63,7 @@
     return '<div class="meter" role="img" aria-label="' + pct + ' percent of the recommended depth"><span style="width:' + pct + '%" class="' + (r.done ? "full" : "") + '"></span></div>';
   }
 
-  function render(r) {
+  function render(r, eaves) {
     if (!r) {
       out.innerHTML = "";
       window.Woolly && window.Woolly.context("start");
@@ -101,6 +101,18 @@
       }
     }
 
+    if (eaves) {
+      var ventTxt = '<div class="note warn"><b>Keep the eaves clear:</b> don\'t push the wool into the gap over the wall plate — ' +
+        'that blocks the airflow that keeps a cold loft dry, and warm damp air then condenses on the roof and wets the timbers. ' +
+        'Hold it back with eaves (rafter) trays so there\'s a ' + eaves.airGapMm + ' mm air gap above the insulation, and vent the eaves ' +
+        'to a continuous ' + eaves.ventGapMm + ' mm gap' + (eaves.shallow ? ' (a shallow roof needs the bigger 25 mm)' : '') + '.';
+      if (eaves.haveDims) {
+        ventTxt += ' That\'s about <b>' + eaves.eavesRunM + ' m</b> of eaves along both sides, roughly <b>' + eaves.rafterTrays + '</b> trays at ' + eaves.bayMm + ' mm centres.';
+      }
+      ventTxt += ' (BS 5250 / NHBC.)</div>';
+      notes.push(ventTxt);
+    }
+
     if (r.wantBoard) {
       if (r.needsLegs) {
         notes.push('<div class="note warn"><b>Boarding for storage:</b> don\'t lay boards straight onto the ' + r.joistMm + ' mm joists — that squashes the wool down to ' + r.flatInsulMm + ' mm, taking the ceiling from about ' + r.uBoardRaised + ' back up to ' + r.uBoardFlat + ' W/m²K (roughly ' + r.boardExtraLossPct + '% more heat through the boarded part). Stand the boards on raised loft legs about <b>' + r.legHeightMm + ' mm</b> tall so they clear the full ' + r.targetMm + ' mm of insulation, with a small air gap, and the wool keeps working.</div>');
@@ -124,11 +136,12 @@
 
   function run() {
     var s = readState();
+    var eaves = L.eavesVent({ length: s.length, width: s.width, unit: s.unit, shallowRoof: s.shallowRoof === "1" });
     render(L.plan({
       length: s.length, width: s.width, unit: s.unit,
       existingMm: s.existing, targetMm: s.target, joistMm: s.joist,
       rollMm: s.roll, coverage: s.coverage, board: s.board === "1"
-    }));
+    }), eaves);
     syncUrl(s);
   }
 
