@@ -105,3 +105,26 @@ test("plan carries the boarding figures through", () => {
   assert.strictEqual(r.flatInsulMm, 100);
   assert.ok(r.uBoardFlat > r.uBoardRaised);
 });
+
+test("eaves ventilation: a 50mm air gap, 10mm vent for a normal pitch, trays per bay", () => {
+  const e = L.eavesVent({ length: 8, width: 6, unit: "m" });
+  assert.strictEqual(e.haveDims, true);
+  assert.strictEqual(e.eavesRunM, 16);          // two 8 m sides
+  assert.strictEqual(e.airGapMm, 50);
+  assert.strictEqual(e.ventGapMm, 10);
+  assert.strictEqual(e.shallow, false);
+  assert.strictEqual(e.rafterTrays, 27);        // ceil(16000 / 600)
+});
+
+test("eaves ventilation: a shallow roof needs a 25mm vent gap", () => {
+  assert.strictEqual(L.eavesVent({ length: 8, width: 6, unit: "m", shallowRoof: true }).ventGapMm, 25);
+  assert.strictEqual(L.eavesVent({ length: 8, width: 6, unit: "m", pitch: 10 }).ventGapMm, 25);
+  assert.strictEqual(L.eavesVent({ length: 8, width: 6, unit: "m", pitch: 30 }).ventGapMm, 10);
+});
+
+test("eaves ventilation: no dimensions means the guidance still comes back without metres", () => {
+  const e = L.eavesVent({ area: 48, unit: "m" });
+  assert.strictEqual(e.haveDims, false);
+  assert.strictEqual(e.eavesRunM, 0);
+  assert.strictEqual(e.airGapMm, 50);
+});
