@@ -129,6 +129,36 @@
     return NaN;
   }
 
+  // Eaves ventilation. Topping the insulation right out to the eaves can push
+  // the wool into the gap over the wall plate and block the airflow that keeps a
+  // cold loft dry. Warm, damp air from the house then condenses on the cold
+  // underside of the roof and the timbers get wet. BS 5250 and NHBC want a clear
+  // air path at the eaves: hold the insulation back with eaves (rafter) trays so
+  // there's at least a 50 mm gap above it, and vent the eaves along both sides.
+  // A pitch of 15 degrees or more needs ventilation equal to a continuous 10 mm
+  // gap; a shallower roof needs 25 mm. Trays go in every rafter bay (~600 mm).
+  var EAVES = { airGapMm: 50, ventSteepMm: 10, ventShallowMm: 25, pitchBreak: 15, bayMm: 600 };
+
+  function eavesVent(input) {
+    input = input || {};
+    var unit = TO_M[input.unit] ? input.unit : "m";
+    var l = toM(input.length, unit), w = toM(input.width, unit);
+    var shallow = !!input.shallowRoof;
+    if (num(input.pitch) > 0) shallow = num(input.pitch) < EAVES.pitchBreak;
+    var haveDims = l > 0 && w > 0;
+    var eavesRunM = haveDims ? Math.max(l, w) * 2 : 0; // both sides under the slopes
+    var trays = haveDims ? Math.ceil(eavesRunM * 1000 / EAVES.bayMm) : 0;
+    return {
+      haveDims: haveDims,
+      eavesRunM: round1(eavesRunM),
+      airGapMm: EAVES.airGapMm,
+      ventGapMm: shallow ? EAVES.ventShallowMm : EAVES.ventSteepMm,
+      shallow: shallow,
+      rafterTrays: trays,
+      bayMm: EAVES.bayMm
+    };
+  }
+
   // The whole plan. Everything arrives as strings from the form.
   function plan(input) {
     input = input || {};
@@ -209,8 +239,10 @@
     coverageFor: coverageFor,
     uValue: uValue,
     boarding: boarding,
+    eavesVent: eavesVent,
     areaFromInput: areaFromInput,
     plan: plan,
+    EAVES: EAVES,
     TARGET_MM: TARGET_MM,
     LAMBDA: LAMBDA,
     PART_L_U: PART_L_U,
